@@ -98,7 +98,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
             }`}
           >
             <img
-              src="/assets/aistudio/inflow-ivory-logo.png"
+              src={
+                settings.darkMode
+                  ? '/assets/aistudio/inflow-ivory-logo.png'
+                  : '/assets/aistudio/inflow-ivory-logo-light.png'
+              }
               alt="Inflow Ivory"
               className="w-full h-full object-contain select-none"
             />
