@@ -15,6 +15,8 @@ import {
 import { useFinance } from '../context/FinanceContext';
 import {
   calculateCategoryTotal,
+  calculateCategoryTotalAll,
+  calculatePendingAmount,
   formatCurrency,
   getDefaultDateForFilter,
   isDateInFilter,
@@ -63,12 +65,20 @@ export const ExpenseManager: React.FC = () => {
     return expenseEntries.filter((entry) => isDateInFilter(entry.date, dateFilter));
   }, [expenseEntries, dateFilter]);
 
-  // Overall selected expense total
+  // Overall selected (paid) and total (all items) expenses
+  const overallTotalExpenses = useMemo(() => {
+    return filteredEntries.reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
+  }, [filteredEntries]);
+
   const overallSelectedExpenses = useMemo(() => {
     return filteredEntries
       .filter((e) => e.isChecked)
       .reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
   }, [filteredEntries]);
+
+  const overallRemainingExpenses = useMemo(() => {
+    return calculatePendingAmount(overallTotalExpenses, overallSelectedExpenses);
+  }, [overallTotalExpenses, overallSelectedExpenses]);
 
   // Handle open Add Category
   const handleOpenAddCategory = () => {
@@ -152,21 +162,34 @@ export const ExpenseManager: React.FC = () => {
     <div className="space-y-6">
       {/* Top Banner & Quick Metrics */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-5 rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200/80 dark:border-neutral-800 shadow-xs">
-        <div>
+        <div className="space-y-2">
           <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-rose-600 dark:text-rose-400">
             <TrendingDown className="w-4 h-4" />
             <span>Active Expense Control</span>
           </div>
-          <div className="flex items-baseline gap-3 mt-1">
-            <h2 className="text-3xl font-bold font-mono tracking-tight text-neutral-900 dark:text-white">
-              {formatCurrency(overallSelectedExpenses, settings.currency)}
-            </h2>
-            <span className="text-xs text-neutral-500 dark:text-neutral-400 font-medium">
-              from selected expenses
-            </span>
+          <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 mt-1">
+            <div className="flex items-baseline gap-2.5">
+              <h2 className="text-3xl font-bold font-mono tracking-tight text-neutral-900 dark:text-white">
+                {formatCurrency(overallSelectedExpenses, settings.currency)}
+              </h2>
+              <span className="text-xs text-neutral-500 dark:text-neutral-400 font-medium">
+                from selected expenses
+              </span>
+            </div>
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200/80 dark:border-red-800/60">
+              <span className="text-xs font-semibold text-red-700 dark:text-red-300">
+                Still to Pay:
+              </span>
+              <span className="text-sm font-bold font-mono text-red-600 dark:text-red-400">
+                {formatCurrency(overallRemainingExpenses, settings.currency)}
+              </span>
+              <span className="text-[11px] font-mono text-red-700/80 dark:text-red-300/80 hidden sm:inline">
+                ({formatCurrency(overallTotalExpenses, settings.currency)} total − {formatCurrency(overallSelectedExpenses, settings.currency)} paid)
+              </span>
+            </div>
           </div>
-          <p className="text-xs text-neutral-400 dark:text-neutral-500 mt-1">
-            Independent counter: toggle expenses to forecast budget scenarios.
+          <p className="text-xs text-neutral-400 dark:text-neutral-500">
+            Independent counter: toggle expenses to forecast budget scenarios and track unpaid items.
           </p>
         </div>
 
@@ -250,6 +273,8 @@ export const ExpenseManager: React.FC = () => {
             }
 
             const categoryTotal = calculateCategoryTotal(category.id, filteredEntries);
+            const categoryTotalAll = calculateCategoryTotalAll(category.id, filteredEntries);
+            const categoryRemaining = calculatePendingAmount(categoryTotalAll, categoryTotal);
             const allChecked = catExpenses.length > 0 && catExpenses.every((c) => c.isChecked);
 
             return (
@@ -273,10 +298,19 @@ export const ExpenseManager: React.FC = () => {
                           {catExpenses.length} {catExpenses.length === 1 ? 'item' : 'items'}
                         </span>
                       </div>
-                      <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
-                        Category Total:{' '}
-                        <span className="font-semibold font-mono text-rose-600 dark:text-rose-400">
-                          {formatCurrency(categoryTotal, settings.currency)}
+                      <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                        <span>
+                          Category Total:{' '}
+                          <span className="font-semibold font-mono text-rose-600 dark:text-rose-400">
+                            {formatCurrency(categoryTotal, settings.currency)}
+                          </span>
+                        </span>
+                        <span className="text-neutral-300 dark:text-neutral-700">•</span>
+                        <span className="text-red-700 dark:text-red-300">
+                          Still to Pay:{' '}
+                          <span className="font-semibold font-mono text-red-600 dark:text-red-400">
+                            {formatCurrency(categoryRemaining, settings.currency)}
+                          </span>
                         </span>
                       </p>
                     </div>

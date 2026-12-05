@@ -2,7 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   calculateStreamTotal,
+  calculateStreamTotalAll,
   calculateCategoryTotal,
+  calculateCategoryTotalAll,
+  calculatePendingAmount,
   calculateFinancialMetrics,
   formatCurrency,
   formatPercentage,
@@ -192,4 +195,27 @@ test('getMonthlyRolloverEntries carries forward clients and expenses unchecked t
   });
   assert.equal(decSkipped.newIncomeEntries.length, 2);
   assert.equal(decSkipped.newIncomeEntries.some((e) => e.clientName === 'Student C'), false);
+});
+
+test('calculateStreamTotalAll, calculateCategoryTotalAll, and calculatePendingAmount compute remaining amounts accurately', () => {
+  const income: IncomeEntry[] = [
+    { id: '1', streamId: 's1', clientName: 'A', amount: 5000, date: '2026-12-01', isChecked: true, createdAt: '' },
+    { id: '2', streamId: 's1', clientName: 'B', amount: 3500.5, date: '2026-12-02', isChecked: false, createdAt: '' },
+  ];
+  const expenses: ExpenseEntry[] = [
+    { id: 'e1', categoryId: 'c1', name: 'Rent', amount: 10000, date: '2026-12-01', isChecked: true, createdAt: '' },
+    { id: 'e2', categoryId: 'c1', name: 'Internet', amount: 1499.75, date: '2026-12-02', isChecked: false, createdAt: '' },
+  ];
+
+  const incomeTotalAll = calculateStreamTotalAll('s1', income);
+  const incomeGot = calculateStreamTotal('s1', income);
+  assert.equal(incomeTotalAll, 8500.5);
+  assert.equal(incomeGot, 5000);
+  assert.equal(calculatePendingAmount(incomeTotalAll, incomeGot), 3500.5);
+
+  const expenseTotalAll = calculateCategoryTotalAll('c1', expenses);
+  const expensePaid = calculateCategoryTotal('c1', expenses);
+  assert.equal(expenseTotalAll, 11499.75);
+  assert.equal(expensePaid, 10000);
+  assert.equal(calculatePendingAmount(expenseTotalAll, expensePaid), 1499.75);
 });

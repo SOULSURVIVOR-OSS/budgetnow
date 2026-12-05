@@ -18,7 +18,9 @@ import {
 } from 'lucide-react';
 import { useFinance } from '../context/FinanceContext';
 import {
+  calculatePendingAmount,
   calculateStreamTotal,
+  calculateStreamTotalAll,
   formatCurrency,
   getDefaultDateForFilter,
   isDateInFilter,
@@ -67,12 +69,20 @@ export const IncomeManager: React.FC = () => {
     return incomeEntries.filter((entry) => isDateInFilter(entry.date, dateFilter));
   }, [incomeEntries, dateFilter]);
 
-  // Overall selected income total
+  // Overall selected (received) and expected (all clients) income totals
+  const overallTotalIncome = useMemo(() => {
+    return filteredEntries.reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
+  }, [filteredEntries]);
+
   const overallSelectedIncome = useMemo(() => {
     return filteredEntries
       .filter((e) => e.isChecked)
       .reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
   }, [filteredEntries]);
+
+  const overallRemainingIncome = useMemo(() => {
+    return calculatePendingAmount(overallTotalIncome, overallSelectedIncome);
+  }, [overallTotalIncome, overallSelectedIncome]);
 
   // Handle open Add Stream Modal
   const handleOpenAddStream = () => {
@@ -156,21 +166,34 @@ export const IncomeManager: React.FC = () => {
     <div className="space-y-6">
       {/* Top Banner & Quick Metrics */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-5 rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200/80 dark:border-neutral-800 shadow-xs">
-        <div>
+        <div className="space-y-2">
           <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
             <TrendingUp className="w-4 h-4" />
             <span>Active Income Engine</span>
           </div>
-          <div className="flex items-baseline gap-3 mt-1">
-            <h2 className="text-3xl font-bold font-mono tracking-tight text-neutral-900 dark:text-white">
-              {formatCurrency(overallSelectedIncome, settings.currency)}
-            </h2>
-            <span className="text-xs text-neutral-500 dark:text-neutral-400 font-medium">
-              from selected clients
-            </span>
+          <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 mt-1">
+            <div className="flex items-baseline gap-2.5">
+              <h2 className="text-3xl font-bold font-mono tracking-tight text-neutral-900 dark:text-white">
+                {formatCurrency(overallSelectedIncome, settings.currency)}
+              </h2>
+              <span className="text-xs text-neutral-500 dark:text-neutral-400 font-medium">
+                received from selected clients
+              </span>
+            </div>
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200/80 dark:border-emerald-800/60">
+              <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+                Still to Receive:
+              </span>
+              <span className="text-sm font-bold font-mono text-emerald-600 dark:text-emerald-400">
+                {formatCurrency(overallRemainingIncome, settings.currency)}
+              </span>
+              <span className="text-[11px] font-mono text-emerald-700/80 dark:text-emerald-300/80 hidden sm:inline">
+                ({formatCurrency(overallTotalIncome, settings.currency)} total − {formatCurrency(overallSelectedIncome, settings.currency)} got)
+              </span>
+            </div>
           </div>
-          <p className="text-xs text-neutral-400 dark:text-neutral-500 mt-1">
-            Checkbox-based calculation: toggling any client instantly updates totals.
+          <p className="text-xs text-neutral-400 dark:text-neutral-500">
+            Checkbox-based calculation: toggling any client instantly updates received &amp; remaining totals.
           </p>
         </div>
 
@@ -254,6 +277,8 @@ export const IncomeManager: React.FC = () => {
             }
 
             const streamTotal = calculateStreamTotal(stream.id, filteredEntries);
+            const streamTotalAll = calculateStreamTotalAll(stream.id, filteredEntries);
+            const streamRemaining = calculatePendingAmount(streamTotalAll, streamTotal);
             const allChecked = streamClients.length > 0 && streamClients.every((c) => c.isChecked);
             const someChecked = streamClients.some((c) => c.isChecked);
 
@@ -278,10 +303,19 @@ export const IncomeManager: React.FC = () => {
                           {streamClients.length} {streamClients.length === 1 ? 'client' : 'clients'}
                         </span>
                       </div>
-                      <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
-                        Stream Total:{' '}
-                        <span className="font-semibold font-mono text-emerald-600 dark:text-emerald-400">
-                          {formatCurrency(streamTotal, settings.currency)}
+                      <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                        <span>
+                          Stream Total:{' '}
+                          <span className="font-semibold font-mono text-emerald-600 dark:text-emerald-400">
+                            {formatCurrency(streamTotal, settings.currency)}
+                          </span>
+                        </span>
+                        <span className="text-neutral-300 dark:text-neutral-700">•</span>
+                        <span className="text-emerald-700 dark:text-emerald-300">
+                          Still to Receive:{' '}
+                          <span className="font-semibold font-mono text-emerald-600 dark:text-emerald-400">
+                            {formatCurrency(streamRemaining, settings.currency)}
+                          </span>
                         </span>
                       </p>
                     </div>

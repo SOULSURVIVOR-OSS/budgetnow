@@ -300,6 +300,19 @@ export function calculateStreamTotal(
 }
 
 /**
+ * Calculate expected total for an individual income stream (checked + unchecked)
+ */
+export function calculateStreamTotalAll(
+  streamId: string,
+  entries: IncomeEntry[],
+  filter?: DateFilter
+): number {
+  return entries
+    .filter((e) => e.streamId === streamId && (!filter || isDateInFilter(e.date, filter)))
+    .reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
+}
+
+/**
  * Calculate total for an individual expense category
  * ONLY sums entries that are isChecked === true and match the filter
  */
@@ -311,6 +324,27 @@ export function calculateCategoryTotal(
   return entries
     .filter((e) => e.categoryId === categoryId && e.isChecked && (!filter || isDateInFilter(e.date, filter)))
     .reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
+}
+
+/**
+ * Calculate total for an individual expense category across all items (checked + unchecked)
+ */
+export function calculateCategoryTotalAll(
+  categoryId: string,
+  entries: ExpenseEntry[],
+  filter?: DateFilter
+): number {
+  return entries
+    .filter((e) => e.categoryId === categoryId && (!filter || isDateInFilter(e.date, filter)))
+    .reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
+}
+
+/**
+ * Calculates remaining amount (total - ticked), rounded cleanly to 2 decimal places.
+ */
+export function calculatePendingAmount(totalAll: number, checkedTotal: number): number {
+  const diff = (Number(totalAll) || 0) - (Number(checkedTotal) || 0);
+  return Math.max(0, Math.round(diff * 100) / 100);
 }
 
 /**

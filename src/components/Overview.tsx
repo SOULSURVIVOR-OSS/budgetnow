@@ -17,6 +17,7 @@ import {
 import { useFinance } from '../context/FinanceContext';
 import {
   calculateCategoryTotal,
+  calculatePendingAmount,
   calculateStreamTotal,
   formatCurrency,
   formatMonthDisplay,
@@ -44,6 +45,12 @@ export const Overview: React.FC = () => {
   // Filter entries according to dateFilter
   const filteredIncome = incomeEntries.filter((e) => isDateInFilter(e.date, dateFilter));
   const filteredExpenses = expenseEntries.filter((e) => isDateInFilter(e.date, dateFilter));
+
+  const totalExpectedIncome = filteredIncome.reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
+  const remainingIncomeToReceive = calculatePendingAmount(totalExpectedIncome, metrics.totalIncome);
+
+  const totalPlannedExpenses = filteredExpenses.reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
+  const remainingExpensesToPay = calculatePendingAmount(totalPlannedExpenses, metrics.totalExpenses);
 
   const budgetGoal = settings.monthlyBudgetGoal || 50000;
   const expensePercentageOfBudget = Math.min(
@@ -109,6 +116,9 @@ export const Overview: React.FC = () => {
               <div className="text-[11px] text-neutral-400 mt-0.5">
                 {metrics.selectedIncomeEntriesCount} entries active
               </div>
+              <div className="text-[11px] font-mono font-semibold text-emerald-400 mt-1">
+                To Receive: {formatCurrency(remainingIncomeToReceive, settings.currency)}
+              </div>
             </div>
 
             <div className="p-4 rounded-2xl bg-neutral-800/70 border border-neutral-700/60">
@@ -120,6 +130,9 @@ export const Overview: React.FC = () => {
               </div>
               <div className="text-[11px] text-neutral-400 mt-0.5">
                 {metrics.selectedExpenseEntriesCount} entries active
+              </div>
+              <div className="text-[11px] font-mono font-semibold text-red-400 mt-1">
+                Still to Pay: {formatCurrency(remainingExpensesToPay, settings.currency)}
               </div>
             </div>
           </div>
@@ -271,11 +284,19 @@ export const Overview: React.FC = () => {
             )}
           </div>
 
-          <div className="pt-3 border-t border-neutral-100 dark:border-neutral-800 mt-4 flex items-center justify-between text-xs">
-            <span className="text-neutral-500">Selected Income Total:</span>
-            <span className="font-bold font-mono text-emerald-600 dark:text-emerald-400 text-sm">
-              {formatCurrency(metrics.totalIncome, settings.currency)}
-            </span>
+          <div className="pt-3 border-t border-neutral-100 dark:border-neutral-800 mt-4 space-y-1 text-xs">
+            <div className="flex items-center justify-between">
+              <span className="text-neutral-500">Selected Income Total:</span>
+              <span className="font-bold font-mono text-emerald-600 dark:text-emerald-400 text-sm">
+                {formatCurrency(metrics.totalIncome, settings.currency)}
+              </span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-emerald-700 dark:text-emerald-300 font-medium">Still to Receive:</span>
+              <span className="font-bold font-mono text-emerald-600 dark:text-emerald-400">
+                {formatCurrency(remainingIncomeToReceive, settings.currency)}
+              </span>
+            </div>
           </div>
         </div>
 
@@ -348,11 +369,19 @@ export const Overview: React.FC = () => {
             )}
           </div>
 
-          <div className="pt-3 border-t border-neutral-100 dark:border-neutral-800 mt-4 flex items-center justify-between text-xs">
-            <span className="text-neutral-500">Selected Expense Total:</span>
-            <span className="font-bold font-mono text-rose-600 dark:text-rose-400 text-sm">
-              {formatCurrency(metrics.totalExpenses, settings.currency)}
-            </span>
+          <div className="pt-3 border-t border-neutral-100 dark:border-neutral-800 mt-4 space-y-1 text-xs">
+            <div className="flex items-center justify-between">
+              <span className="text-neutral-500">Selected Expense Total:</span>
+              <span className="font-bold font-mono text-rose-600 dark:text-rose-400 text-sm">
+                {formatCurrency(metrics.totalExpenses, settings.currency)}
+              </span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-red-700 dark:text-red-300 font-medium">Still to Pay:</span>
+              <span className="font-bold font-mono text-red-600 dark:text-red-400">
+                {formatCurrency(remainingExpensesToPay, settings.currency)}
+              </span>
+            </div>
           </div>
         </div>
       </div>
